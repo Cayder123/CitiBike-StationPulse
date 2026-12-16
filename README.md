@@ -46,20 +46,30 @@ flowchart LR
 .
 ├── config/project.example.yaml  # Cấu hình mẫu, không chứa secret
 ├── data/
-│   ├── raw/                     # Dữ liệu gốc cục bộ, bị gitignore
+│   ├── dim_stations/            # Dimension 127 trạm Citi Bike
+│   ├── raw/                     # Dữ liệu gốc cục bộ (Bronze), bị gitignore
+│   ├── silver/                  # Dữ liệu sạch Parquet & rejected, bị gitignore
+│   ├── gold/                    # Các bảng KPI Parquet theo grain, bị gitignore
 │   ├── sample/                  # Ghi chú về dữ liệu mẫu
 │   └── snapshots/               # GBFS snapshot cục bộ, bị gitignore
 ├── docs/                        # Kiến trúc, schema, evidence và câu hỏi phân tích
 ├── logs/                        # Log thực thi cục bộ, bị gitignore
 ├── metadata/                    # Ghi chú manifest và truy vết
+├── reports/                     # Báo cáo CP4/CP5, benchmark CSV, explain plans, slides
 ├── src/
-│   ├── common/                  # Config, hashing, logging và manifest
+│   ├── common/                  # Config, hashing, logging, manifest, schemas, Spark bootstrap
 │   ├── env_check.py             # Kiểm tra môi trường và Spark smoke test
 │   ├── ingest_trips.py          # Tải archive chuyến đi theo tháng
 │   ├── ingest_gbfs.py           # Tải GBFS snapshot tùy chọn
 │   ├── raw_verify.py            # Kiểm tra ZIP/CSV/JSON bằng Spark
-│   └── analyze_trips.py         # Net-flow theo trạm/giờ cho JC-202401
-└── tests/                       # Unit test và Spark integration test
+│   ├── analyze_trips.py         # Net-flow theo trạm/giờ cho JC-202401
+│   ├── pipeline.py              # Baseline pipeline (CP3/CP4)
+│   ├── pipeline_optimized.py    # Pipeline tối ưu hóa (CP4 freeze)
+│   ├── storage_pipeline.py      # Pipeline Medallion Bronze -> Silver -> Gold Parquet (CP5)
+│   ├── serving_query.py         # Truy vấn nghiệp vụ Spark SQL trên Gold (CP5)
+│   ├── quality_gate_cp5.py      # Kiểm tra 5 cổng chất lượng & rerun idempotency (CP5)
+│   └── benchmark_cp5.py         # Benchmark công bằng CSV vs Parquet (CP5)
+└── tests/                       # Unit test và Spark integration test (bao gồm CP5)
 ```
 
 ## Yêu cầu
@@ -67,9 +77,10 @@ flowchart LR
 - Windows PowerShell (các ví dụ bên dưới), Git và Python 3.10–3.12.
 - JDK 17 hoặc 21; cần `java -version` hoạt động trong terminal.
 - PySpark 3.5.x được cài từ `requirements.txt`.
+- Trên Windows khi ghi Parquet qua Spark (`storage_pipeline.py`, `benchmark_cp5.py`): cần `HADOOP_HOME` (ví dụ `C:\hadoop`) chứa `bin\winutils.exe` và `bin\hadoop.dll` tương thích Hadoop 3.3.x.
 - Chạy Spark local (`local[*]`); không cần dựng Spark cluster.
 
-Phiên bản dùng cho lần chạy lại gần nhất: Python 3.12.14, Java 21.0.8, PySpark/Spark 3.5.9. Evidence ingestion ban đầu được tạo với Python 3.11.9.
+Phiên bản kiểm chứng gần nhất (Checkpoint 5): Python 3.12.10, Eclipse Temurin JDK 21.0.13.1, PySpark/Spark 3.5.10. Evidence ingestion ban đầu được tạo với Python 3.11.9.
 
 ## Cài đặt
 
@@ -200,3 +211,38 @@ python src/verify_correctness.py --baseline output/baseline_csv --after output/p
 ```
 
 Xem chi tiết tại [reports/experiment-log.md](reports/experiment-log.md) và [reports/checkpoint4.md](reports/checkpoint4.md).
+
+## Checkpoint 5: Storage & Serving (Buổi 12)
+
+Mở rộng pipeline Checkpoint 4 sang kiến trúc **Bronze → Silver (Parquet) → Gold (Parquet có grain rõ) → Serving (Spark SQL)** trên snapshot `JC-202401`:
+
+- **Bronze:** `data/raw/.../JC-202401-citibike-tripdata.csv.zip` (50,661 dòng, bất biến, SHA-256 `d59d149f...`).
+- **Silver (`src/storage_pipeline.py`):** 49,838 dòng sạch dạng Parquet (`snappy`, `coalesce(2)` tránh small-file) và 823 dòng cách ly kèm `reject_reason` tại `data/silver/citibike_trips_rejected/` (`50,661 = 49,838 + 823`).
+- **Gold (`src/storage_pipeline.py`):** 3 bảng Parquet có grain và hợp đồng KPI rõ ràng:
+  1. `gold_hourly_station_flow` — Grain `(station_id, ride_date, ride_hour)` (32,677 dòng)
+  2. `gold_daily_station_flow` — Grain `(station_id, ride_date)` (2,636 dòng)
+  3. `gold_member_usage` — Grain `(member_casual, day_type)` (4 dòng)
+- **Serving (`src/serving_query.py`):** Spark SQL đọc trực tiếp từ Gold Parquet trả lời các truy vấn điều phối trạm thiếu/dư xe và phân tích hành vi `member` vs `casual`.
+- **Benchmark (`src/benchmark_cp5.py`):** Parquet giảm **73.90% dung lượng** so với CSV (`2,890,997 B` vs `11,077,511 B`) và hỗ trợ `ReadSchema` / `PushedFilters` / `PartitionFilters` (khi partition theo ngày).
+- **Quality & Rerun (`src/quality_gate_cp5.py`):** 5 cổng kiểm tra (`Bronze→Silver`, `Silver`, `Gold grain & anti-double-count`, `Serving`, `Rerun idempotency`) đạt **PASS 100%**.
+
+### Lệnh chạy tái lập Checkpoint 5
+
+```powershell
+# 1. Tạo tầng Silver & Gold Parquet từ Bronze snapshot
+.\.venv\Scripts\python.exe src/storage_pipeline.py
+
+# 2. Chạy Quality Gate & kiểm chứng Rerun Idempotency (2 lần chạy khớp 100%)
+.\.venv\Scripts\python.exe src/quality_gate_cp5.py --check-rerun --date 2024-01-15 --output-md reports/quality_report_cp5.md
+
+# 3. Chạy Serving Layer (Spark SQL trên Gold Parquet)
+.\.venv\Scripts\python.exe src/serving_query.py --date 2024-01-15 --output-md reports/serving_output_sample.md
+
+# 4. Chạy Benchmark công bằng CSV vs Parquet vs Partitioned Parquet (5 lượt luân phiên)
+.\.venv\Scripts\python.exe src/benchmark_cp5.py --runs 5
+
+# 5. Chạy toàn bộ unit test & integration test
+.\.venv\Scripts\python.exe -m pytest tests -v
+```
+
+Xem báo cáo đầy đủ tại [reports/checkpoint5.md](reports/checkpoint5.md), [reports/quality_report_cp5.md](reports/quality_report_cp5.md), [reports/serving_output_sample.md](reports/serving_output_sample.md) và bộ 6 slide tại [reports/Slide_Thuyet_Trinh_DoAn5_Checkpoint5.pdf](reports/Slide_Thuyet_Trinh_DoAn5_Checkpoint5.pdf).

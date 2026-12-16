@@ -94,3 +94,38 @@ D:\CitiBike-StationPulse/
     With the default policy, each ingestion run creates a distinct `run_YYYYMMDDTHHMMSS_ffffffZ` directory and preserves its artifact and manifest. The optional `--skip-existing` policy can skip a valid same-day monthly artifact.
 5. **No Secret / Credential Leakage**:
    All loggers pass through a sanitization filter that intercepts auth tokens and sensitive headers. `.gitignore` strictly protects raw datasets and environment files from Git commits.
+
+---
+
+## 5. Checkpoint 5: Medallion Storage & Serving Architecture (Buổi 12)
+
+Mở rộng pipeline từ Checkpoint 4 (đã đóng băng ở `src/pipeline_optimized.py`), Đồ án 5 tách rõ 4 tầng dữ liệu với hợp đồng đầu vào/đầu ra và quy tắc cập nhật tường minh:
+
+```mermaid
+flowchart LR
+    B["BRONZE (Immutable Raw)\ndata/raw/citibike_trips/\nJC-202401 ZIP + manifest.json\n50,661 rows | 1,883,296 B"] --> S["SILVER (Clean Parquet)\ndata/silver/citibike_trips/\n49,838 rows | 2 files | 2,890,967 B"]
+    B --> R["SILVER REJECTED (Parquet)\ndata/silver/citibike_trips_rejected/\n823 rows + reject_reason | 35,701 B"]
+    S --> G1["GOLD: gold_hourly_station_flow\nGrain: (station_id, ride_date, ride_hour)\n32,677 rows | 222,537 B"]
+    S --> G2["GOLD: gold_daily_station_flow\nGrain: (station_id, ride_date)\n2,636 rows | 19,493 B"]
+    S --> G3["GOLD: gold_member_usage\nGrain: (member_casual, day_type)\n4 rows | 2,056 B"]
+    G1 --> SV["SERVING (Spark SQL)\nsrc/serving_query.py\nTop 5 thiếu/dư xe, Member vs Casual"]
+    G2 --> SV
+    G3 --> SV
+    GBFS["Future Buổi 13-14\nGBFS Streaming (station_status)"] -.->|"Giữ nguyên Gold contract"| G1
+```
+
+### 5.1. Storage Decision (Lựa chọn công nghệ & thiết kế lưu trữ)
+
+| Hạng mục | Quyết định cho Checkpoint 5 | Lý do lựa chọn & đánh đổi |
+|---|---|---|
+| **Tầng Bronze** | Giữ nguyên `.csv.zip` + `manifest.json` (`SHA-256`) | Bảo toàn dữ liệu gốc bất biến, tiết kiệm chi phí, cho phép rerun/audit lại mọi lúc khi thay đổi rule làm sạch. |
+| **Tầng Silver** | **Apache Parquet (`snappy`)**, `unpartitioned` (`coalesce(2)`) | Lưu theo cột (columnar), giữ nguyên kiểu dữ liệu (`Timestamp`, `Date`, `Long`), hỗ trợ column pruning & filter pushdown; giảm **73.90%** dung lượng so với CSV (`2.89 MB` vs `11.08 MB`). |
+| **Tầng Gold** | **Apache Parquet (`snappy`)** cho 3 bảng KPI có grain rõ | Tách bảng tổng hợp khỏi Silver để tránh tính lại và chống double count; dung lượng tổng 3 bảng Gold chỉ ~244 KB. |
+| **Serving Layer** | **Spark SQL** đọc trực tiếp từ `data/gold/*.parquet` | Phù hợp workload batch analytics quy mô hiện tại (49.8k chuyến), không cần vận hành thêm MongoDB/SQL DB riêng khi chưa có yêu cầu API đồng thời cao. |
+| **Partition Key** | **Không partition** cho dataset hiện tại (`49,838` rows); hỗ trợ `--partition-by-date` để benchmark | Partition theo `ride_id` gây thảm họa ~50k file nhỏ. Ngay cả partition theo `ride_date` trên 1 tháng dữ liệu cũng tạo **31 file nhỏ (~103.8 KB/file)** và tăng dung lượng thêm **+327.8 KB** so với unpartitioned (2 file, ~1.45 MB/file). |
+| **Rerun / Update Policy** | **Batch snapshot overwrite** có kiểm soát trên thư mục `data/silver/` và `data/gold/` | Không dùng `append` cho cùng snapshot để tránh nhân đôi dữ liệu; lưu ý `overwrite` trên local filesystem không phải giao dịch ACID như Delta/Iceberg, nên được kiểm chứng sau mỗi lần chạy bằng `src/quality_gate_cp5.py --check-rerun`. |
+
+### 5.2. Định hướng mở rộng khi dữ liệu tăng 100x & Cầu nối Buổi 13–14
+
+- **Khi dữ liệu tăng 100x (~5 triệu dòng/tháng hoặc nhiều năm):** Chuyển Silver sang `partitionBy("year", "month")` hoặc `partitionBy("ride_date")` kết hợp compaction (`64–128 MB/file`), và đồng bộ bảng Gold sang hệ quản trị phục vụ truy vấn thấp độ trễ (PostgreSQL/ClickHouse hoặc MongoDB upsert theo composite unique key) thay vì đọc file trực tiếp cho dashboard.
+- **Cầu nối Buổi 13–14 (Kafka / Structured Streaming):** Dự án đã có sẵn `src/ingest_gbfs.py` lấy feed `station_information` và `station_status` (`ttl = 60s`). Ở giai đoạn streaming, dữ liệu trạng thái trạm thực tế theo phút từ Kafka sẽ đi qua Spark Structured Streaming và hợp nhất với bảng Gold theo **cùng output contract** (`station_id`, timestamp, departures/arrivals/availability).

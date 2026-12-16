@@ -1,0 +1,58 @@
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- Sort (8)
+   +- Exchange (7)
+      +- HashAggregate (6)
+         +- Exchange (5)
+            +- HashAggregate (4)
+               +- Project (3)
+                  +- Filter (2)
+                     +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [4]: [ride_date#175, duration_sec#178L, start_station_id#180, member_casual#188]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/CitiBike-StationPulse/data/benchmark_tmp/parquet]
+PushedFilters: [IsNotNull(ride_date), EqualTo(ride_date,2024-01-15)]
+ReadSchema: struct<ride_date:date,duration_sec:bigint,start_station_id:string,member_casual:string>
+
+(2) Filter
+Input [4]: [ride_date#175, duration_sec#178L, start_station_id#180, member_casual#188]
+Condition : (isnotnull(ride_date#175) AND (ride_date#175 = 2024-01-15))
+
+(3) Project
+Output [3]: [start_station_id#180, member_casual#188, duration_sec#178L]
+Input [4]: [ride_date#175, duration_sec#178L, start_station_id#180, member_casual#188]
+
+(4) HashAggregate
+Input [3]: [start_station_id#180, member_casual#188, duration_sec#178L]
+Keys [2]: [start_station_id#180, member_casual#188]
+Functions [2]: [partial_count(1), partial_avg(duration_sec#178L)]
+Aggregate Attributes [3]: [count#222L, sum#223, count#224L]
+Results [5]: [start_station_id#180, member_casual#188, count#225L, sum#226, count#227L]
+
+(5) Exchange
+Input [5]: [start_station_id#180, member_casual#188, count#225L, sum#226, count#227L]
+Arguments: hashpartitioning(start_station_id#180, member_casual#188, 4), ENSURE_REQUIREMENTS, [plan_id=184]
+
+(6) HashAggregate
+Input [5]: [start_station_id#180, member_casual#188, count#225L, sum#226, count#227L]
+Keys [2]: [start_station_id#180, member_casual#188]
+Functions [2]: [count(1), avg(duration_sec#178L)]
+Aggregate Attributes [2]: [count(1)#214L, avg(duration_sec#178L)#216]
+Results [4]: [start_station_id#180, member_casual#188, count(1)#214L AS trip_count#215L, round(avg(duration_sec#178L)#216, 4) AS avg_duration_sec#217]
+
+(7) Exchange
+Input [4]: [start_station_id#180, member_casual#188, trip_count#215L, avg_duration_sec#217]
+Arguments: rangepartitioning(start_station_id#180 ASC NULLS FIRST, member_casual#188 ASC NULLS FIRST, 4), ENSURE_REQUIREMENTS, [plan_id=187]
+
+(8) Sort
+Input [4]: [start_station_id#180, member_casual#188, trip_count#215L, avg_duration_sec#217]
+Arguments: [start_station_id#180 ASC NULLS FIRST, member_casual#188 ASC NULLS FIRST], true, 0
+
+(9) AdaptiveSparkPlan
+Output [4]: [start_station_id#180, member_casual#188, trip_count#215L, avg_duration_sec#217]
+Arguments: isFinalPlan=false
+
+

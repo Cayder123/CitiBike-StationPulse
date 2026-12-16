@@ -1,0 +1,4 @@
+timestamp,format,compression,partition_by,cache_policy,warmup_runs,measured_runs,file_count,total_bytes,avg_file_bytes,run_times_sec,median_sec,mean_sec,stdev_sec,cv_pct,storage_saving_vs_csv_pct,speedup_vs_csv,result_row_count,result_verified
+2026-12-16 01:31:59 UTC,csv,none,none,no_cache,1,5,2,11077511,5538755.5,"[0.2292, 0.1543, 0.1909, 0.1622, 0.1393]",0.1622,0.1752,0.0356,20.32,0.0,1.0,146,PASS
+2026-12-16 01:31:59 UTC,parquet,snappy,none,no_cache,1,5,2,2890997,1445498.5,"[0.1422, 0.1221, 0.1225, 0.1076, 0.1038]",0.1221,0.1196,0.0152,12.71,73.9,1.33,146,PASS
+2026-12-16 01:31:59 UTC,parquet_partitioned,snappy,ride_date,no_cache,1,5,31,3218755,103830.81,"[0.1166, 0.1422, 0.1066, 0.1261, 0.1078]",0.1166,0.1199,0.0147,12.26,70.94,1.39,146,PASS
