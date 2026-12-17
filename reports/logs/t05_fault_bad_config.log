@@ -1,0 +1,29 @@
+========================================================================
+CITIBIKE-STATIONPULSE E2E PIPELINE LOG | RUN_ID: e2e_20261217T151908_786385Z
+========================================================================
+Timestamp (UTC) : 2026-12-17T15:19:08Z
+Git Commit      : 657c09a7e4a46d9b4d8d60bba589d87e81ae2285
+Mode / Env      : batch / local
+Status          : FAILED (failed_stage=preflight)
+Config          : {}
+Input           : {}
+
+--- STAGES ---
+[2026-12-17T15:19:08Z] [FAILED ] stage=preflight       duration=0.0000s details={"error": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"}
+
+--- METRICS ---
+{
+  "total_runtime_sec": 0.0003
+}
+
+--- MONITORING ---
+{
+  "job_status": "FAILED",
+  "completed_at_utc": "2026-12-17T15:19:08Z"
+}
+
+--- ERROR ---
+{
+  "type": "FileNotFoundError",
+  "message": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"
+}

@@ -1,0 +1,55 @@
+{
+  "run_id": "e2e_20261217T151908_400044Z",
+  "started_at_utc": "2026-12-17T15:19:08Z",
+  "git_commit": "657c09a7e4a46d9b4d8d60bba589d87e81ae2285",
+  "mode": "batch",
+  "env": "sandbox",
+  "config": {
+    "config_path": "default/config",
+    "mode": "batch",
+    "env": "sandbox",
+    "shuffle_partitions": 4,
+    "coalesce_silver": 2,
+    "use_broadcast": true,
+    "use_cache": true,
+    "target_date": "2024-01-15",
+    "all_dates": false,
+    "top_n": 5,
+    "silver_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t01_out\\silver",
+    "gold_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t01_out\\gold"
+  },
+  "input": {},
+  "stages": [
+    {
+      "stage": "preflight",
+      "status": "SUCCESS",
+      "timestamp_utc": "2026-12-17T15:19:08Z",
+      "duration_sec": 0.0029,
+      "details": {
+        "stations_csv": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t01_input\\station_dimension.csv"
+      }
+    },
+    {
+      "stage": "ingest_verify",
+      "status": "FAILED",
+      "timestamp_utc": "2026-12-17T15:19:08Z",
+      "duration_sec": 0.0,
+      "details": {
+        "error": "Input Bronze ZIP not found: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\does_not_exist.zip"
+      }
+    }
+  ],
+  "metrics": {
+    "total_runtime_sec": 0.0032
+  },
+  "monitoring": {
+    "job_status": "FAILED",
+    "completed_at_utc": "2026-12-17T15:19:08Z"
+  },
+  "status": "FAILED",
+  "failed_stage": "ingest_verify",
+  "error": {
+    "type": "FileNotFoundError",
+    "message": "Input Bronze ZIP not found: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\does_not_exist.zip"
+  }
+}

@@ -4,17 +4,17 @@ StationPulse là dự án học thuật về kỹ thuật dữ liệu dùng **Py
 
 ## Trạng thái dự án
 
-Checkpoint 2 đã có evidence chạy thật trên Windows với Python 3.11.9, Java 21.0.8 và PySpark/Spark 3.5.9. Trong lần kiểm tra workspace ngày 2026-10-23, bộ test, environment check, raw verification và phân tích đều chạy bằng Python 3.12.14, Java 21.0.8 và PySpark/Spark 3.5.9.
+Dự án hiện đã tích hợp hoàn chỉnh **Checkpoint 6 (End-to-End Integration & Testing)** dựa trên nền tảng P1–P5 trên Windows với Python `3.12.10`, Eclipse Temurin JDK `21.0.13.1 LTS`, PySpark/Spark `3.5.10` (`local[*]`, `HADOOP_HOME=C:\hadoop`).
 
 | Hạng mục | Kết quả đã ghi nhận |
-|---|---|
-| Environment | Smoke test `spark.range(1_000_000).count()` PASS; lần chạy lại 2026-10-23 dùng Python 3.12.14 |
-| Data source | Citi Bike, Jersey City, tháng 01/2024 (`JC-202401`) |
-| Source access | Dry-run ngày 2026-10-23 nhận HTTP 200; Content-Length 1.883.296 byte |
-| Ingestion | Tải archive thật thành công; 1.883.296 byte |
-| Raw integrity | ZIP hợp lệ; SHA-256 `d59d149f200fb81e204099afb0f76f1b02267bb2d605e92309e6f9974b176e15` |
-| Spark verification | Lần chạy lại 2026-10-23 đọc schema, đếm 50.661 dòng và hiển thị 5 dòng mẫu |
-| Automated tests | Lần chạy lại 2026-10-23: 23/23 test đạt |
+| :--- | :--- |
+| Environment | Smoke test `spark.range(1_000_000).count()` PASS (`Python 3.12.10`, `JDK 21.0.13.1`, `PySpark 3.5.10`) |
+| Data source | Citi Bike, Jersey City, tháng 01/2024 (`JC-202401`), `1,883,296` bytes, SHA-256 `d59d149f...` |
+| End-to-End Pipeline | 1 lệnh (`src/run_pipeline.py` / `.\run.ps1`): Bronze `50,661` → Silver `49,838` + Rejected `823` → Gold 3 bảng → Serving Spark SQL |
+| Acceptance Tests (T01–T06) | `src/verify_cp6.py`: **6/6 PASS** (`reports/test-results.csv` & `reports/logs/`) |
+| Automated Pytest Suite | `python -m pytest tests -v`: **33/33 PASSED** (Unit/Data, Integration, End-to-End CLI) |
+| Final Benchmark (CP6) | `src/benchmark_cp6.py`: Baseline `7.1410s` → Optimized `6.6426s` (**1.08x**, CV 4.06%/7.52%, Parquet `-73.90%` dung lượng) |
+| Readiness Status | **`READY`** — 0 open P0/P1 blockers (chi tiết xem [reports/issue-log.md](reports/issue-log.md)) |
 
 Các log và dữ liệu raw trên máy chạy được `.gitignore` loại khỏi Git. Hướng dẫn chạy lại để tái tạo evidence nằm ở phần [Chạy dự án](#chạy-dự-án). Checkpoint 2 tập trung vào ingestion và raw verification; ngoài phạm vi checkpoint, script phân tích net-flow tháng 01/2024 hiện đã được triển khai và có output tái tạo được.
 
@@ -68,8 +68,12 @@ flowchart LR
 │   ├── storage_pipeline.py      # Pipeline Medallion Bronze -> Silver -> Gold Parquet (CP5)
 │   ├── serving_query.py         # Truy vấn nghiệp vụ Spark SQL trên Gold (CP5)
 │   ├── quality_gate_cp5.py      # Kiểm tra 5 cổng chất lượng & rerun idempotency (CP5)
-│   └── benchmark_cp5.py         # Benchmark công bằng CSV vs Parquet (CP5)
-└── tests/                       # Unit test và Spark integration test (bao gồm CP5)
+│   ├── benchmark_cp5.py         # Benchmark công bằng CSV vs Parquet (CP5)
+│   ├── run_pipeline.py          # Entrypoint E2E 1 lệnh + staging an toàn + run log (CP6)
+│   ├── verify_cp6.py            # Bộ kiểm thử chấp nhận T01–T06 -> test-results.csv (CP6)
+│   └── benchmark_cp6.py         # Benchmark cuối kỳ E2E Baseline vs Optimized (CP6)
+├── run.ps1                      # Wrapper PowerShell 1 lệnh cho src/run_pipeline.py
+└── tests/                       # Unit, Integration & E2E CLI tests (CP2–CP6)
 ```
 
 ## Yêu cầu
@@ -80,9 +84,9 @@ flowchart LR
 - Trên Windows khi ghi Parquet qua Spark (`storage_pipeline.py`, `benchmark_cp5.py`): cần `HADOOP_HOME` (ví dụ `C:\hadoop`) chứa `bin\winutils.exe` và `bin\hadoop.dll` tương thích Hadoop 3.3.x.
 - Chạy Spark local (`local[*]`); không cần dựng Spark cluster.
 
-Phiên bản kiểm chứng gần nhất (Checkpoint 5): Python 3.12.10, Eclipse Temurin JDK 21.0.13.1, PySpark/Spark 3.5.10. Evidence ingestion ban đầu được tạo với Python 3.11.9.
+Phiên bản kiểm chứng gần nhất (Checkpoint 6): Python 3.12.10, Eclipse Temurin JDK 21.0.13.1, PySpark/Spark 3.5.10. Evidence ingestion ban đầu được tạo với Python 3.11.9.
 
-## Cài đặt
+## Cài đặt (Setup & Environment)
 
 ```powershell
 git clone https://github.com/Cayder123/CitiBike-StationPulse.git
@@ -91,7 +95,12 @@ Set-Location .\CitiBike-StationPulse
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# Tạo file cấu hình cục bộ từ mẫu (không commit .env chứa secret)
+Copy-Item .env.example .env
 ```
+
+Kiến trúc mặc định sử dụng cấu hình không chứa secret trong `config/project.example.yaml` (chế độ `mode: batch`, `shuffle_partitions: 4`, `use_broadcast: true`, `use_cache: true`). Không commit `.env`, API key hoặc raw dataset lớn lên Git.
 
 
 ## Chạy dự án
@@ -246,3 +255,39 @@ Mở rộng pipeline Checkpoint 4 sang kiến trúc **Bronze → Silver (Parquet
 ```
 
 Xem báo cáo đầy đủ tại [reports/checkpoint5.md](reports/checkpoint5.md), [reports/quality_report_cp5.md](reports/quality_report_cp5.md), [reports/serving_output_sample.md](reports/serving_output_sample.md) và bộ 6 slide tại [reports/Slide_Thuyet_Trinh_DoAn5_Checkpoint5.pdf](reports/Slide_Thuyet_Trinh_DoAn5_Checkpoint5.pdf).
+
+## Checkpoint 6: Tích Hợp End-to-End & Kiểm Thử Hệ Thống (Buổi 14)
+
+### 1. Chạy toàn bộ hệ thống bằng 1 lệnh duy nhất (`Run & Verify`)
+
+```powershell
+# Kiểm tra cấu hình, Bronze ZIP & manifest (không ghi đè output)
+.\.venv\Scripts\python.exe src/run_pipeline.py --dry-run
+
+# Chạy end-to-end đầy đủ: Bronze -> Silver (staging) -> Gold (staging) -> Quality Gate -> Publish -> Serving SQL
+.\.venv\Scripts\python.exe src/run_pipeline.py --serving-output-md reports/serving_output_sample.md --log-dir reports/logs --log-stem e2e_jc202401
+
+# Hoặc dùng PowerShell wrapper:
+.\run.ps1 --serving-output-md reports/serving_output_sample.md
+```
+
+> Nếu máy mới clone chưa có sẵn raw snapshot `JC-202401`, thêm cờ `--ingest` (hoặc chạy `src/ingest_trips.py --dataset jc --year 2024 --month 1`) trước khi chạy pipeline.
+
+### 2. Chạy toàn bộ kiểm thử & benchmark Checkpoint 6
+
+```powershell
+# 1. Chạy bộ test 3 cấp độ (Unit/Data, Integration, End-to-End CLI: 33 tests)
+.\.venv\Scripts\python.exe -m pytest tests -v
+
+# 2. Chạy kiểm thử chấp nhận bắt buộc T01–T06 -> xuất reports/test-results.csv & sanitized logs
+.\.venv\Scripts\python.exe src/verify_cp6.py
+
+# 3. Chạy Benchmark cuối kỳ E2E (1 warm-up + 3 lượt luân phiên) -> xuất reports/benchmark_cp6.csv
+.\.venv\Scripts\python.exe src/benchmark_cp6.py --runs 3
+```
+
+### 3. Giới hạn & Khôi phục (Limitations & Recovery)
+
+- **Phạm vi & kiến trúc Batch:** Pipeline vận hành ở chế độ `batch` trên snapshot tháng `JC-202401` (`49,838` chuyến hợp lệ). `net_flow` là chỉ báo luồng chuyến đi, không phản ánh tồn kho xe thực tế hay điều chuyển xe; một số chuyến đi qua trạm ngoài Jersey City/Hoboken chưa nằm trong `station_dimension.csv` (127 trạm) nên giữ `station_name = NULL` sau left join.
+- **Bảo toàn dữ liệu khi lỗi & phục hồi:** `src/run_pipeline.py` ghi và kiểm tra chất lượng trong thư mục `.staging_<run_id>/` trước khi swap vào `data/silver/` và `data/gold/`. Nếu thiếu input hoặc sai cấu hình, job trả exit code `1`, ghi `status=FAILED` vào log cấu trúc và không làm hỏng dữ liệu sạch cũ. Để khôi phục, sửa cấu hình/input hợp lệ và chạy lại `src/run_pipeline.py` (đã kiểm chứng qua `T05` & `T06`).
+- **Tài liệu bàn giao Checkpoint 6:** [reports/checkpoint6.md](reports/checkpoint6.md) • [reports/test-results.csv](reports/test-results.csv) • [reports/benchmark_cp6.csv](reports/benchmark_cp6.csv) • [reports/issue-log.md](reports/issue-log.md) • [reports/checkpoint6.pptx](reports/checkpoint6.pptx).

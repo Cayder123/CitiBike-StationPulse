@@ -1,0 +1,3 @@
+timestamp_utc,config_id,description,snapshot,warmup_runs,measured_runs,run_times_sec,median_sec,mean_sec,stdev_sec,cv_pct,speedup_vs_baseline,time_reduction_pct,silver_bytes,gold_bytes,correctness_verified,decision
+2026-12-17 15:20:59 UTC,B0_baseline_e2e,"E2E Baseline (shuffle.partitions=200, no broadcast, no cache)",JC-202401,1,3,"[7.6542, 7.141, 7.1404]",7.141,7.3119,0.2965,4.06,1.0,0.0,2892270,244086,PASS,BASELINE
+2026-12-17 15:20:59 UTC,B1_optimized_e2e,"E2E Optimized (shuffle.partitions=4, broadcast(stations), Silver cache)",JC-202401,1,3,"[6.6426, 7.1394, 6.1405]",6.6426,6.6408,0.4995,7.52,1.08,6.98,2890967,244086,PASS,KEEP

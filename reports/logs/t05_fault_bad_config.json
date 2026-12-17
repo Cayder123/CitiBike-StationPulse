@@ -1,0 +1,33 @@
+{
+  "run_id": "e2e_20261217T151908_786385Z",
+  "started_at_utc": "2026-12-17T15:19:08Z",
+  "git_commit": "657c09a7e4a46d9b4d8d60bba589d87e81ae2285",
+  "mode": "batch",
+  "env": "local",
+  "config": {},
+  "input": {},
+  "stages": [
+    {
+      "stage": "preflight",
+      "status": "FAILED",
+      "timestamp_utc": "2026-12-17T15:19:08Z",
+      "duration_sec": 0.0,
+      "details": {
+        "error": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"
+      }
+    }
+  ],
+  "metrics": {
+    "total_runtime_sec": 0.0003
+  },
+  "monitoring": {
+    "job_status": "FAILED",
+    "completed_at_utc": "2026-12-17T15:19:08Z"
+  },
+  "status": "FAILED",
+  "failed_stage": "preflight",
+  "error": {
+    "type": "FileNotFoundError",
+    "message": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"
+  }
+}

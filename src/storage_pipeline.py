@@ -154,12 +154,15 @@ def split_silver_trips(raw_trips: DataFrame) -> tuple[DataFrame, DataFrame]:
     return silver_accepted, silver_rejected
 
 
-def _add_station_dim_and_day_type(flow_df: DataFrame, stations_dim: DataFrame) -> DataFrame:
+def _add_station_dim_and_day_type(
+    flow_df: DataFrame, stations_dim: DataFrame, use_broadcast: bool = True
+) -> DataFrame:
     """Enrich station flow keys with station attributes and day_type without changing grain."""
-    dim_b = F.broadcast(stations_dim.select("station_id", "station_name", "lat", "lng", "capacity"))
+    dim_cols = stations_dim.select("station_id", "station_name", "lat", "lng", "capacity")
+    dim_ref = F.broadcast(dim_cols) if use_broadcast else dim_cols
     return (
         flow_df
-        .join(dim_b, on="station_id", how="left")
+        .join(dim_ref, on="station_id", how="left")
         .withColumn(
             "day_type",
             F.when(F.dayofweek(F.col("ride_date")).isin(1, 7), F.lit("weekend")).otherwise(F.lit("weekday")),
@@ -168,7 +171,7 @@ def _add_station_dim_and_day_type(flow_df: DataFrame, stations_dim: DataFrame) -
 
 
 def build_gold_tables(
-    silver_trips: DataFrame, stations_dim: DataFrame
+    silver_trips: DataFrame, stations_dim: DataFrame, use_broadcast: bool = True
 ) -> tuple[DataFrame, DataFrame, DataFrame]:
     """Build 3 Gold business tables from clean Silver trips with explicit grains.
 
@@ -221,7 +224,7 @@ def build_gold_tables(
     )
 
     gold_hourly = (
-        _add_station_dim_and_day_type(hourly_joined, stations_dim)
+        _add_station_dim_and_day_type(hourly_joined, stations_dim, use_broadcast=use_broadcast)
         .select(
             "station_id",
             "station_name",
@@ -273,7 +276,7 @@ def build_gold_tables(
     )
 
     gold_daily = (
-        _add_station_dim_and_day_type(daily_joined, stations_dim)
+        _add_station_dim_and_day_type(daily_joined, stations_dim, use_broadcast=use_broadcast)
         .select(
             "station_id",
             "station_name",
@@ -361,6 +364,8 @@ def run_storage_pipeline(
     partition_by_date: bool = False,
     coalesce_silver: int = 2,
     shuffle_partitions: int = 4,
+    use_broadcast: bool = True,
+    use_cache: bool = True,
 ) -> dict[str, object]:
     """Execute the full Bronze -> Silver -> Gold Parquet pipeline."""
     configure_windows_spark_env()
@@ -372,6 +377,7 @@ def run_storage_pipeline(
 
     temp_dir = None
     silver_cached = None
+    persisted_silver_cached = None
     try:
         temp_dir, csv_path = extract_zip_csv(zip_path)
         print(f"[BRONZE] Source ZIP (immutable): {zip_path} ({zip_path.stat().st_size:,} bytes)")
@@ -381,13 +387,15 @@ def run_storage_pipeline(
 
         raw_count = raw_df.count()
         silver_accepted, silver_rejected = split_silver_trips(raw_df)
-        silver_cached = silver_accepted.cache()
+        silver_source = silver_accepted.cache() if use_cache else silver_accepted
+        if use_cache:
+            silver_cached = silver_source
 
         silver_trips_dir = silver_dir / "citibike_trips"
         silver_rejected_dir = silver_dir / "citibike_trips_rejected"
 
         silver_stats = _write_parquet(
-            silver_cached,
+            silver_source,
             silver_trips_dir,
             coalesce_n=None if partition_by_date else coalesce_silver,
             partition_cols=["ride_date"] if partition_by_date else None,
@@ -396,7 +404,13 @@ def run_storage_pipeline(
 
         # Read back persisted Silver Parquet so Gold builds directly from Silver storage
         persisted_silver = spark.read.parquet(str(silver_trips_dir))
-        gold_hourly, gold_daily, gold_member = build_gold_tables(persisted_silver, stations_df)
+        if use_cache:
+            persisted_silver = persisted_silver.cache()
+            persisted_silver_cached = persisted_silver
+
+        gold_hourly, gold_daily, gold_member = build_gold_tables(
+            persisted_silver, stations_df, use_broadcast=use_broadcast
+        )
 
         gold_hourly_dir = gold_dir / "gold_hourly_station_flow"
         gold_daily_dir = gold_dir / "gold_daily_station_flow"
@@ -410,10 +424,15 @@ def run_storage_pipeline(
         rejected_count = _print_table_evidence(
             spark, "SILVER: citibike_trips_rejected", silver_rejected_dir, rejected_stats
         )
-        print("[SILVER REJECT BREAKDOWN]")
-        spark.read.parquet(str(silver_rejected_dir)).groupBy("reject_reason").count().orderBy("reject_reason").show(
-            truncate=False
+        reject_breakdown_rows = (
+            spark.read.parquet(str(silver_rejected_dir))
+            .groupBy("reject_reason")
+            .count()
+            .orderBy("reject_reason")
         )
+        print("[SILVER REJECT BREAKDOWN]")
+        reject_breakdown_rows.show(truncate=False)
+        reject_breakdown = {r["reject_reason"]: int(r["count"]) for r in reject_breakdown_rows.collect()}
 
         hourly_count = _print_table_evidence(spark, "GOLD: gold_hourly_station_flow", gold_hourly_dir, hourly_stats)
         daily_count = _print_table_evidence(spark, "GOLD: gold_daily_station_flow", gold_daily_dir, daily_stats)
@@ -434,12 +453,18 @@ def run_storage_pipeline(
             "raw_count": raw_count,
             "silver_accepted_count": accepted_count,
             "silver_rejected_count": rejected_count,
+            "reject_breakdown": reject_breakdown,
             "gold_hourly_count": hourly_count,
             "gold_daily_count": daily_count,
             "gold_member_count": member_count,
+            "silver_bytes": int(silver_stats["total_bytes"]),
+            "rejected_bytes": int(rejected_stats["total_bytes"]),
+            "gold_bytes": int(hourly_stats["total_bytes"] + daily_stats["total_bytes"] + member_stats["total_bytes"]),
             "partition_by_date": partition_by_date,
         }
     finally:
+        if persisted_silver_cached is not None:
+            persisted_silver_cached.unpersist()
         if silver_cached is not None:
             silver_cached.unpersist()
         if temp_dir is not None:

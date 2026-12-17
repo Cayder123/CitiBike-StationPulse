@@ -1,9 +1,12 @@
 # CitiBike-StationPulse Project Configuration (Non-sensitive defaults)
-version: "1.0.0"
+version: "1.1.0"
 
 storage:
   raw_root: "data/raw"
   snapshots_root: "data/snapshots"
+  silver_root: "data/silver"
+  gold_root: "data/gold"
+  stations_csv: "data/dim_stations/station_dimension.csv"
   logs_root: "logs"
 
 network:
@@ -29,3 +32,13 @@ spark:
   app_name: "CitiBike-StationPulse"
   master: "local[*]"
   driver_memory: "2g"
+
+pipeline:
+  env: "local"            # Options: local, sandbox, prod
+  mode: "batch"           # Explicit Batch architecture decision (SLA: daily/monthly snapshot)
+  shuffle_partitions: 4
+  coalesce_silver: 2
+  use_broadcast: true
+  use_cache: true
+  serving_default_date: "2024-01-15"
+  serving_top_n: 5

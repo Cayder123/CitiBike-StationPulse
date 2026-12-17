@@ -1,0 +1,68 @@
+{
+  "run_id": "e2e_20261217T152600_687166Z",
+  "started_at_utc": "2026-12-17T15:26:00Z",
+  "git_commit": "657c09a7e4a46d9b4d8d60bba589d87e81ae2285",
+  "mode": "batch",
+  "env": "local",
+  "config": {
+    "config_path": "default/config",
+    "mode": "batch",
+    "env": "local",
+    "shuffle_partitions": 4,
+    "coalesce_silver": 2,
+    "use_broadcast": true,
+    "use_cache": true,
+    "target_date": "2024-01-15",
+    "all_dates": false,
+    "top_n": 5,
+    "silver_dir": "data\\silver",
+    "gold_dir": "data\\gold"
+  },
+  "input": {
+    "zip_path": "data\\raw\\citibike_trips\\ingest_date=2026-10-23\\run_20261023T151905_908843Z\\JC-202401-citibike-tripdata.csv.zip",
+    "bytes": 1883296,
+    "sha256": "d59d149f200fb81e204099afb0f76f1b02267bb2d605e92309e6f9974b176e15",
+    "manifest_present": true,
+    "snapshot": "JC-202401",
+    "manifest_run_id": "run_20261023T151905_908843Z",
+    "source_snapshot": "2024-01"
+  },
+  "stages": [
+    {
+      "stage": "preflight",
+      "status": "SUCCESS",
+      "timestamp_utc": "2026-12-17T15:26:00Z",
+      "duration_sec": 0.0031,
+      "details": {
+        "stations_csv": "data\\dim_stations\\station_dimension.csv"
+      }
+    },
+    {
+      "stage": "ingest_verify",
+      "status": "SUCCESS",
+      "timestamp_utc": "2026-12-17T15:26:00Z",
+      "duration_sec": 0.0322,
+      "details": {
+        "zip_path": "data\\raw\\citibike_trips\\ingest_date=2026-10-23\\run_20261023T151905_908843Z\\JC-202401-citibike-tripdata.csv.zip",
+        "bytes": 1883296,
+        "sha256": "d59d149f200fb81e204099afb0f76f1b02267bb2d605e92309e6f9974b176e15",
+        "manifest_present": true,
+        "snapshot": "JC-202401",
+        "manifest_run_id": "run_20261023T151905_908843Z",
+        "source_snapshot": "2024-01"
+      }
+    }
+  ],
+  "metrics": {
+    "total_runtime_sec": 0.0354
+  },
+  "monitoring": {
+    "job_status": "SUCCESS",
+    "dry_run": true,
+    "freshness_note": "Dry-run validated Bronze snapshot JC-202401",
+    "completed_at_utc": "2026-12-17T15:26:00Z"
+  },
+  "status": "SUCCESS",
+  "failed_stage": null,
+  "error": null
+}

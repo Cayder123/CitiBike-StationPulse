@@ -43,6 +43,7 @@ def execute_serving_queries(
     target_date: str = "2024-01-15",
     top_n: int = 5,
     all_dates: bool = False,
+    snapshot_label: str = DEFAULT_SNAPSHOT,
 ) -> dict[str, Any]:
     """Register Gold Parquet tables as Spark SQL temp views and execute serving queries."""
     hourly_dir = gold_dir / "gold_hourly_station_flow"
@@ -60,7 +61,7 @@ def execute_serving_queries(
     spark.read.parquet(str(member_dir)).createOrReplaceTempView("gold_member_usage")
 
     run_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    filter_label = "Toàn bộ snapshot JC-202401 (2024-01)" if all_dates else f"ride_date = '{target_date}'"
+    filter_label = f"Toàn bộ snapshot {snapshot_label}" if all_dates else f"ride_date = '{target_date}'"
 
     if all_dates:
         station_cte = """
@@ -150,7 +151,7 @@ def execute_serving_queries(
     peak_df = spark.sql(peak_sql)
 
     return {
-        "snapshot": DEFAULT_SNAPSHOT,
+        "snapshot": snapshot_label,
         "executed_at_utc": run_ts,
         "filter_applied": filter_label,
         "target_date": None if all_dates else target_date,

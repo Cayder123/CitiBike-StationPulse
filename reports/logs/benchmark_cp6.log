@@ -1,0 +1,26 @@
+========================================================================
+CITIBIKE-STATIONPULSE CHECKPOINT 6 FINAL BENCHMARK
+Started UTC : 2026-12-17T15:19:41Z
+Snapshot    : JC-202401-citibike-tripdata.csv.zip (1,883,296 bytes)
+Protocol    : 1 excluded warm-up + 3 alternating rounds (no synthetic speedup)
+========================================================================
+
+[WARM-UP] Excluded warm-up iterations:
+  Warm-up B0_baseline_e2e   : 20.5293s (Silver=49,838)
+  Warm-up B1_optimized_e2e  : 8.1500s (Silver=49,838)
+[CORRECTNESS] PASS — Baseline and Optimized produce 100% identical Silver/Gold digests & Serving outputs.
+
+[MEASURE] 3 alternating rounds:
+  Round 1/3: B0_baseline_e2e -> B1_optimized_e2e
+    B0_baseline_e2e   : 7.6542s
+    B1_optimized_e2e  : 6.6426s
+  Round 2/3: B1_optimized_e2e -> B0_baseline_e2e
+    B1_optimized_e2e  : 7.1394s
+    B0_baseline_e2e   : 7.1410s
+  Round 3/3: B0_baseline_e2e -> B1_optimized_e2e
+    B0_baseline_e2e   : 7.1404s
+    B1_optimized_e2e  : 6.1405s
+
+[SUMMARY]
+  B0_baseline_e2e    | runs=[7.6542, 7.141, 7.1404] | median=7.1410s (CV=4.06%) | speedup=1.00x (+0.00%) | decision=BASELINE
+  B1_optimized_e2e   | runs=[6.6426, 7.1394, 6.1405] | median=6.6426s (CV=7.52%) | speedup=1.08x (+6.98%) | decision=KEEP

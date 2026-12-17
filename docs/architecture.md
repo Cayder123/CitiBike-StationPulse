@@ -129,3 +129,46 @@ flowchart LR
 
 - **Khi dữ liệu tăng 100x (~5 triệu dòng/tháng hoặc nhiều năm):** Chuyển Silver sang `partitionBy("year", "month")` hoặc `partitionBy("ride_date")` kết hợp compaction (`64–128 MB/file`), và đồng bộ bảng Gold sang hệ quản trị phục vụ truy vấn thấp độ trễ (PostgreSQL/ClickHouse hoặc MongoDB upsert theo composite unique key) thay vì đọc file trực tiếp cho dashboard.
 - **Cầu nối Buổi 13–14 (Kafka / Structured Streaming):** Dự án đã có sẵn `src/ingest_gbfs.py` lấy feed `station_information` và `station_status` (`ttl = 60s`). Ở giai đoạn streaming, dữ liệu trạng thái trạm thực tế theo phút từ Kafka sẽ đi qua Spark Structured Streaming và hợp nhất với bảng Gold theo **cùng output contract** (`station_id`, timestamp, departures/arrivals/availability).
+
+---
+
+## 6. Checkpoint 6: End-to-End Integration, Data Contracts & Monitoring (Buổi 14)
+
+Ở Checkpoint 6, toàn bộ các thành phần P1–P5 được tích hợp thành **một pipeline end-to-end chạy bằng một lệnh duy nhất** (`src/run_pipeline.py` hoặc `.\run.ps1`), bổ sung **staging-before-publish**, **kiểm thử 3 cấp (T01–T06)**, **logging cấu trúc không lộ secret**, và **giám sát freshness/chất lượng**.
+
+### 6.1. Sơ đồ kiến trúc End-to-End thực tế (Actual Runtime Flow)
+
+```mermaid
+flowchart LR
+    SRC["1. Source\nS3 JC-202401 ZIP\n+ station_dimension.csv\n(127 stations)"] -->|"Preflight & Verify\nFail if missing/bad config/corrupt ZIP"| ING["2. Ingest / Bronze\nImmutable raw ZIP + manifest.json\n50,661 rows | SHA-256: d59d149f..."]
+    ING -->|"Extract & Validate Schema\nQuarantine bad rows"| SLV["3. Silver (Staging Parquet)\ncitibike_trips (49,838)\n+ citibike_trips_rejected (823)"]
+    SLV -->|"Broadcast Join & Aggregate\nFail if dim key duplicate"| GLD["4. Gold (Staging Parquet)\nhourly (32,677) | daily (2,636)\nmember_usage (4)"]
+    GLD -->|"Quality Gate (8 checks)\nAbort publish if FAIL"| PUB["5. Atomic Publish\nSwap staging -> data/silver & data/gold\nPreserve prior valid output on fault"]
+    PUB -->|"Spark SQL Read-Only\nCollect KPIs & Freshness"| SRV["6. Serve & Monitor\nTop 5 thiếu/dư xe, Member vs Casual\nStructured JSON/Text Run Logs"]
+```
+
+### 6.2. Hợp đồng dữ liệu xuyên suốt từng mũi tên (Arrow Data Contracts)
+
+| Chuyển tiếp (Arrow) | Input Contract | Grain & Key | Output Contract | Failure / Error Policy |
+| :--- | :--- | :--- | :--- | :--- |
+| **Source → Ingest/Verify** | `config/project.example.yaml`, `JC-202401-citibike-tripdata.csv.zip`, `manifest.json`, `station_dimension.csv` | File snapshot `JC-202401` (`SHA-256`, `bytes`) | Verified immutable Bronze path + CSV extracted to temp dir | **Dừng ngay ở `preflight`/`ingest_verify`** (`exit 1`) nếu thiếu file, sai YAML/mode, mismatch `manifest.json`, hoặc `zipfile.testzip()` lỗi. Không chạm output cũ. |
+| **Bronze → Silver (Staging)** | CSV 13 cột theo `TRIPS_SCHEMA` | `ride_id` duy nhất (Window dedupe) | `.staging_<run_id>/silver/citibike_trips` (18 cột Parquet) + `citibike_trips_rejected` (9 cột + `reject_reason`) | Bản ghi lỗi (`null_ride_id`, `duplicate_ride_id`, `invalid_timestamp`, `non_positive_duration`, `same_station_under_1min`) **được cách ly**, không làm sập job. |
+| **Silver → Gold (Staging)** | Silver Parquet sạch (49,838 dòng) + `station_dimension.csv` (`station_id` unique non-null) | `hourly`: `(station_id, ride_date, ride_hour)`; `daily`: `(station_id, ride_date)`; `member`: `(member_casual, day_type)` | 3 bảng Parquet Snappy trong `.staging_<run_id>/gold/` | **Dừng job (`exit 1`)** nếu `station_dimension.csv` có `station_id` null/trùng (tránh nổ dòng khi join). Null `start/end_station_id` ở Silver bị bỏ qua khi cộng `departures`/`arrivals` nhưng vẫn giữ trong `gold_member_usage`. |
+| **Gold (Staging) → Publish** | Staged Silver & Gold Parquet | Đối soát: `Bronze == Accepted + Rejected`, Grain unique 100%, `Member == Silver` | Promote `.staging_<run_id>/silver` & `gold` sang `data/silver/` & `data/gold/` | **Hủy publish (`exit 1`)** và xóa staging nếu bất kỳ check nào trong 8 Quality Gate fails; dữ liệu `data/silver/` & `data/gold/` hợp lệ trước đó được bảo toàn nguyên vẹn. |
+| **Publish → Serve & Monitor** | `data/gold/*.parquet` (read-only Spark SQL) | Truy vấn theo `ride_date` hoặc toàn snapshot | Kết quả Top-N trạm thiếu/dư xe, hành vi user, `reports/serving_output_sample.md`, log JSON/text sanitized | Truy vấn lỗi hoặc thiếu bảng Gold → ghi `FAILED` vào log cấu trúc (`failed_stage=serve`) và trả `exit 1`. |
+
+### 6.3. Quyết định kiến trúc: Batch vs Streaming
+
+- **Lựa chọn chính thức cho Checkpoint 6:** **Batch Pipeline (`mode: batch`)** trên snapshot lịch sử Citi Bike theo tháng/ngày (`JC-202401`), thực thi qua PySpark `local[*]`.
+- **Lý do kỹ thuật (theo yêu cầu bài toán, không chạy theo số lượng công nghệ):**
+  1. Dữ liệu trip chính thức của Citi Bike phát hành theo batch archive hàng tháng (`JC-YYYYMM-citibike-tripdata.csv.zip`), không có stream sự kiện chuyến đi công khai.
+  2. Nghiệp vụ điều phối & báo cáo nhu cầu (`gold_daily_station_flow`, `gold_member_usage`) cần độ đúng đắn tuyệt đối, tái lập (idempotent rerun), đối soát chéo 100% — mô hình Batch đáp ứng trực tiếp với độ phức tạp thấp nhất.
+  3. **SLA, chi phí và giới hạn:**
+     - **SLA mục tiêu:** Hoàn tất E2E batch từ Bronze đến Serving trong `< 30 giây` cho 1 tháng Jersey City (~50k dòng; thực đo hiện tại **~6.64–8.67s**).
+     - **Chi phí & vận hành:** Chạy gọn trên 1 máy local (`local[*]`), chi phí hạ tầng bằng 0 (không cần dựng Kafka/ZooKeeper/Delta cluster).
+     - **Giới hạn demo:** Không phản ánh tồn xe thời gian thực theo phút (`net_flow` là proxy từ trip hoàn tất); `src/ingest_gbfs.py` hiện giữ vai trò chụp snapshot GBFS rời rạc, và tích hợp Kafka/Structured Streaming là bước mở rộng sau Checkpoint 6.
+
+### 6.4. Logging cấu trúc, Giám sát & An toàn dữ liệu
+
+- **Module logging (`src/common/run_logging.py`):** Mọi lần chạy `src/run_pipeline.py` (kể cả `SUCCESS`, `FAILED` hay `--dry-run`) đều ghi 2 file log chuẩn (`.json` + `.log`) chứa: `run_id`, `timestamp_utc`, `git_commit`, `mode`, `env`, `config`, `input` (path, bytes, SHA-256, `raw_rows`), danh sách `stages` + `duration_sec`, `metrics` (`accepted_rows`, `rejected_rows`, `reject_rate_pct`, `reject_breakdown`, Gold row counts, bytes), và `monitoring` (`job_status`, `serving_query_latency_sec`, `serving_error_rate_pct`, `freshness_min_ride_date`, `freshness_max_ride_date`, `freshness_max_ended_at`).
+- **Bảo mật & sanitization:** `sanitize_value()` tự động che mọi key nhạy cảm (`token`, `password`, `api_key`, `secret`, `authorization`), tham số URL, header Bearer, và ẩn tên user hệ điều hành (`C:\Users\<USER>\...`) trước khi lưu log chia sẻ trong `reports/logs/`.
