@@ -2,7 +2,7 @@
 
 - **Snapshot:** `JC-202401`
 - **Filter áp dụng:** `ride_date = '2024-01-15'`
-- **Thời điểm chạy (Timestamp):** `2026-12-17 15:18:52 UTC`
+- **Thời điểm chạy (Timestamp):** `2026-12-17 17:58:07 UTC`
 - **Engine:** Apache Spark SQL (`local[*]`) đọc trực tiếp từ `data/gold/*.parquet`
 
 ## Query 1A: Top 5 Trạm Thiếu Xe Nhiều Nhất (Net-Flow Âm Sâu Nhất)

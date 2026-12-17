@@ -1,7 +1,7 @@
 {
-  "run_id": "e2e_20261217T151843_880473Z",
-  "started_at_utc": "2026-12-17T15:18:43Z",
-  "git_commit": "657c09a7e4a46d9b4d8d60bba589d87e81ae2285",
+  "run_id": "e2e_20261217T175801_166218Z",
+  "started_at_utc": "2026-12-17T17:58:01Z",
+  "git_commit": "2b22481666bdc668e71d9e432cd63086fc6f71a8",
   "mode": "batch",
   "env": "local",
   "config": {
@@ -32,8 +32,8 @@
     {
       "stage": "preflight",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:43Z",
-      "duration_sec": 0.0039,
+      "timestamp_utc": "2026-12-17T17:58:01Z",
+      "duration_sec": 0.0027,
       "details": {
         "stations_csv": "D:\\CitiBike-StationPulse\\data\\dim_stations\\station_dimension.csv"
       }
@@ -41,8 +41,8 @@
     {
       "stage": "ingest_verify",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:43Z",
-      "duration_sec": 0.0325,
+      "timestamp_utc": "2026-12-17T17:58:01Z",
+      "duration_sec": 0.0259,
       "details": {
         "zip_path": "D:\\CitiBike-StationPulse\\data\\raw\\citibike_trips\\ingest_date=2026-10-23\\run_20261023T151905_908843Z\\JC-202401-citibike-tripdata.csv.zip",
         "bytes": 1883296,
@@ -56,8 +56,8 @@
     {
       "stage": "silver_process",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:47Z",
-      "duration_sec": 3.4555,
+      "timestamp_utc": "2026-12-17T17:58:03Z",
+      "duration_sec": 2.4911,
       "details": {
         "raw_rows": 50661,
         "accepted_rows": 49838,
@@ -73,8 +73,8 @@
     {
       "stage": "gold_aggregate",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:49Z",
-      "duration_sec": 2.0086,
+      "timestamp_utc": "2026-12-17T17:58:05Z",
+      "duration_sec": 1.5029,
       "details": {
         "gold_hourly_rows": 32677,
         "gold_daily_rows": 2636,
@@ -85,8 +85,8 @@
     {
       "stage": "quality_gate",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:51Z",
-      "duration_sec": 2.3191,
+      "timestamp_utc": "2026-12-17T17:58:07Z",
+      "duration_sec": 1.8682,
       "details": {
         "checks_passed": 8,
         "checks_total": 8
@@ -95,8 +95,8 @@
     {
       "stage": "publish",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:52Z",
-      "duration_sec": 0.0067,
+      "timestamp_utc": "2026-12-17T17:58:07Z",
+      "duration_sec": 0.0062,
       "details": {
         "silver_dir": "D:\\CitiBike-StationPulse\\data\\silver",
         "gold_dir": "D:\\CitiBike-StationPulse\\data\\gold"
@@ -105,8 +105,8 @@
     {
       "stage": "serve",
       "status": "SUCCESS",
-      "timestamp_utc": "2026-12-17T15:18:52Z",
-      "duration_sec": 0.5552,
+      "timestamp_utc": "2026-12-17T17:58:07Z",
+      "duration_sec": 0.5477,
       "details": {
         "filter_applied": "ride_date = '2024-01-15'",
         "serving_rows_returned": 19,
@@ -129,20 +129,20 @@
     "silver_bytes": 2890967,
     "rejected_bytes": 35701,
     "gold_bytes": 244086,
-    "serving_runtime_sec": 0.5552,
+    "serving_runtime_sec": 0.5477,
     "serving_rows_returned": 19,
-    "total_runtime_sec": 8.6703
+    "total_runtime_sec": 6.6657
   },
   "monitoring": {
     "job_status": "SUCCESS",
     "reject_rate_pct": 1.62,
     "serving_error_rate_pct": 0.0,
-    "serving_query_latency_sec": 0.5552,
+    "serving_query_latency_sec": 0.5477,
     "freshness_min_ride_date": "2024-01-01",
     "freshness_max_ride_date": "2024-01-31",
     "freshness_max_ended_at": "2024-02-01 12:21:36",
     "freshness_note": "Batch snapshot JC-202401 published to Gold Parquet",
-    "completed_at_utc": "2026-12-17T15:18:52Z"
+    "completed_at_utc": "2026-12-17T17:58:07Z"
   },
   "status": "SUCCESS",
   "failed_stage": null,

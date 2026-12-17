@@ -1,15 +1,15 @@
 ========================================================================
-CITIBIKE-STATIONPULSE E2E PIPELINE LOG | RUN_ID: e2e_20261217T151908_786385Z
+CITIBIKE-STATIONPULSE E2E PIPELINE LOG | RUN_ID: e2e_20261217T175821_863721Z
 ========================================================================
-Timestamp (UTC) : 2026-12-17T15:19:08Z
-Git Commit      : 657c09a7e4a46d9b4d8d60bba589d87e81ae2285
+Timestamp (UTC) : 2026-12-17T17:58:21Z
+Git Commit      : 2b22481666bdc668e71d9e432cd63086fc6f71a8
 Mode / Env      : batch / local
 Status          : FAILED (failed_stage=preflight)
 Config          : {}
 Input           : {}
 
 --- STAGES ---
-[2026-12-17T15:19:08Z] [FAILED ] stage=preflight       duration=0.0000s details={"error": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"}
+[2026-12-17T17:58:21Z] [FAILED ] stage=preflight       duration=0.0000s details={"error": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\missing_config.yaml"}
 
 --- METRICS ---
 {
@@ -19,11 +19,11 @@ Input           : {}
 --- MONITORING ---
 {
   "job_status": "FAILED",
-  "completed_at_utc": "2026-12-17T15:19:08Z"
+  "completed_at_utc": "2026-12-17T17:58:21Z"
 }
 
 --- ERROR ---
 {
   "type": "FileNotFoundError",
-  "message": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"
+  "message": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\missing_config.yaml"
 }

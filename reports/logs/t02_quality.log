@@ -1,21 +1,21 @@
 ========================================================================
-CITIBIKE-STATIONPULSE E2E PIPELINE LOG | RUN_ID: e2e_20261217T151837_716631Z
+CITIBIKE-STATIONPULSE E2E PIPELINE LOG | RUN_ID: e2e_20261217T175756_492629Z
 ========================================================================
-Timestamp (UTC) : 2026-12-17T15:18:37Z
-Git Commit      : 657c09a7e4a46d9b4d8d60bba589d87e81ae2285
+Timestamp (UTC) : 2026-12-17T17:57:56Z
+Git Commit      : 2b22481666bdc668e71d9e432cd63086fc6f71a8
 Mode / Env      : batch / sandbox
 Status          : SUCCESS
-Config          : {"config_path": "default/config", "mode": "batch", "env": "sandbox", "shuffle_partitions": 2, "coalesce_silver": 1, "use_broadcast": true, "use_cache": true, "target_date": "2024-01-15", "all_dates": false, "top_n": 5, "silver_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_out\\silver", "gold_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_out\\gold"}
-Input           : {"zip_path": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_input\\JC-202401-citibike-tripdata.csv.zip", "bytes": 1287, "sha256": "3381823a3bb83e07c9ce513f1d80786bdaf7d0557e8a908ec0423f47b55e9db9", "manifest_present": false, "snapshot": "JC-202401", "raw_rows": 9}
+Config          : {"config_path": "default/config", "mode": "batch", "env": "sandbox", "shuffle_partitions": 2, "coalesce_silver": 1, "use_broadcast": true, "use_cache": true, "target_date": "2024-01-15", "all_dates": false, "top_n": 5, "silver_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_out\\silver", "gold_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_out\\gold"}
+Input           : {"zip_path": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_input\\JC-202401-citibike-tripdata.csv.zip", "bytes": 1287, "sha256": "4dc918fee23ed701e0067f5e86257f1af5447e5db43a986003e5e8e54674ed97", "manifest_present": false, "snapshot": "JC-202401", "raw_rows": 9}
 
 --- STAGES ---
-[2026-12-17T15:18:37Z] [SUCCESS] stage=preflight       duration=0.0029s details={"stations_csv": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_input\\station_dimension.csv"}
-[2026-12-17T15:18:37Z] [SUCCESS] stage=ingest_verify   duration=0.0005s details={"zip_path": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_input\\JC-202401-citibike-tripdata.csv.zip", "bytes": 1287, "sha256": "3381823a3bb83e07c9ce513f1d80786bdaf7d0557e8a908ec0423f47b55e9db9", "manifest_present": false, "snapshot": "JC-202401"}
-[2026-12-17T15:18:39Z] [SUCCESS] stage=silver_process  duration=1.3317s details={"raw_rows": 9, "accepted_rows": 4, "rejected_rows": 5, "silver_bytes": 5552, "rejected_bytes": 2939, "reject_breakdown": {"duplicate_ride_id": 1, "invalid_timestamp": 1, "non_positive_duration": 1, "null_ride_id": 1, "same_station_under_1min": 1}}
-[2026-12-17T15:18:40Z] [SUCCESS] stage=gold_aggregate  duration=1.4188s details={"gold_hourly_rows": 6, "gold_daily_rows": 2, "gold_member_rows": 2, "gold_bytes": 8603}
-[2026-12-17T15:18:42Z] [SUCCESS] stage=quality_gate    duration=2.2763s details={"checks_passed": 8, "checks_total": 8}
-[2026-12-17T15:18:43Z] [SUCCESS] stage=publish         duration=0.0011s details={"silver_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_out\\silver", "gold_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\t02_out\\gold"}
-[2026-12-17T15:18:43Z] [SUCCESS] stage=serve           duration=0.5574s details={"filter_applied": "ride_date = '2024-01-15'", "serving_rows_returned": 11, "serving_output_md": null}
+[2026-12-17T17:57:56Z] [SUCCESS] stage=preflight       duration=0.0024s details={"stations_csv": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_input\\station_dimension.csv"}
+[2026-12-17T17:57:56Z] [SUCCESS] stage=ingest_verify   duration=0.0004s details={"zip_path": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_input\\JC-202401-citibike-tripdata.csv.zip", "bytes": 1287, "sha256": "4dc918fee23ed701e0067f5e86257f1af5447e5db43a986003e5e8e54674ed97", "manifest_present": false, "snapshot": "JC-202401"}
+[2026-12-17T17:57:57Z] [SUCCESS] stage=silver_process  duration=0.9864s details={"raw_rows": 9, "accepted_rows": 4, "rejected_rows": 5, "silver_bytes": 5552, "rejected_bytes": 2939, "reject_breakdown": {"duplicate_ride_id": 1, "invalid_timestamp": 1, "non_positive_duration": 1, "null_ride_id": 1, "same_station_under_1min": 1}}
+[2026-12-17T17:57:58Z] [SUCCESS] stage=gold_aggregate  duration=1.1443s details={"gold_hourly_rows": 6, "gold_daily_rows": 2, "gold_member_rows": 2, "gold_bytes": 8603}
+[2026-12-17T17:58:00Z] [SUCCESS] stage=quality_gate    duration=1.8380s details={"checks_passed": 8, "checks_total": 8}
+[2026-12-17T17:58:00Z] [SUCCESS] stage=publish         duration=0.0010s details={"silver_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_out\\silver", "gold_dir": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\t02_out\\gold"}
+[2026-12-17T17:58:01Z] [SUCCESS] stage=serve           duration=0.5554s details={"filter_applied": "ride_date = '2024-01-15'", "serving_rows_returned": 11, "serving_output_md": null}
 
 --- METRICS ---
 {
@@ -36,9 +36,9 @@ Input           : {"zip_path": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\station
   "silver_bytes": 5552,
   "rejected_bytes": 2939,
   "gold_bytes": 8603,
-  "serving_runtime_sec": 0.5574,
+  "serving_runtime_sec": 0.5554,
   "serving_rows_returned": 11,
-  "total_runtime_sec": 6.13
+  "total_runtime_sec": 4.6471
 }
 
 --- MONITORING ---
@@ -46,10 +46,10 @@ Input           : {"zip_path": "C:\\Users\\<USER>\\AppData\\Local\\Temp\\station
   "job_status": "SUCCESS",
   "reject_rate_pct": 55.56,
   "serving_error_rate_pct": 0.0,
-  "serving_query_latency_sec": 0.5574,
+  "serving_query_latency_sec": 0.5554,
   "freshness_min_ride_date": "2024-01-15",
   "freshness_max_ride_date": "2024-01-15",
   "freshness_max_ended_at": "2024-01-16 00:10:00",
   "freshness_note": "Batch snapshot JC-202401 published to Gold Parquet",
-  "completed_at_utc": "2026-12-17T15:18:43Z"
+  "completed_at_utc": "2026-12-17T17:58:01Z"
 }

@@ -1,7 +1,7 @@
 {
-  "run_id": "e2e_20261217T151908_786385Z",
-  "started_at_utc": "2026-12-17T15:19:08Z",
-  "git_commit": "657c09a7e4a46d9b4d8d60bba589d87e81ae2285",
+  "run_id": "e2e_20261217T175821_863721Z",
+  "started_at_utc": "2026-12-17T17:58:21Z",
+  "git_commit": "2b22481666bdc668e71d9e432cd63086fc6f71a8",
   "mode": "batch",
   "env": "local",
   "config": {},
@@ -10,10 +10,10 @@
     {
       "stage": "preflight",
       "status": "FAILED",
-      "timestamp_utc": "2026-12-17T15:19:08Z",
+      "timestamp_utc": "2026-12-17T17:58:21Z",
       "duration_sec": 0.0,
       "details": {
-        "error": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"
+        "error": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\missing_config.yaml"
       }
     }
   ],
@@ -22,12 +22,12 @@
   },
   "monitoring": {
     "job_status": "FAILED",
-    "completed_at_utc": "2026-12-17T15:19:08Z"
+    "completed_at_utc": "2026-12-17T17:58:21Z"
   },
   "status": "FAILED",
   "failed_stage": "preflight",
   "error": {
     "type": "FileNotFoundError",
-    "message": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_12jhp_3e\\missing_config.yaml"
+    "message": "Config file not found at explicitly requested path: C:\\Users\\<USER>\\AppData\\Local\\Temp\\stationpulse_cp6_tests_vrb4rmab\\missing_config.yaml"
   }
 }
